@@ -34,6 +34,13 @@ public class TestFileStore extends LoggingBaseTest {
 
     private static final String STORE_DIR = "store";
 
+    /*
+     * Name of a directory that shares the name of the storage directory as a
+     * prefix. A simple String prefix comparison of the canonical paths would
+     * consider files in this directory to be inside the storage directory.
+     */
+    private static final String SIBLING_DIR = STORE_DIR + "X";
+
 
     @Test
     public void testSaveLoadRemove() throws Exception {
@@ -94,6 +101,34 @@ public class TestFileStore extends LoggingBaseTest {
         store.remove("../evil");
 
         Assert.assertTrue(evil.isFile());
+    }
+
+
+    @Test
+    public void testLoadSiblingDirectoryWithCommonPrefix() throws Exception {
+        File base = getTemporaryDirectory();
+        File evil = plantSession(new File(base, SIBLING_DIR), "evil");
+
+        FileStore store = createStore(new File(base, STORE_DIR));
+
+        Assert.assertNull(store.load("../" + SIBLING_DIR + "/evil"));
+
+        store.remove("../" + SIBLING_DIR + "/evil");
+        Assert.assertTrue(evil.isFile());
+    }
+
+
+    @Test
+    public void testSaveSiblingDirectoryWithCommonPrefix() throws Exception {
+        File base = getTemporaryDirectory();
+        File siblingDir = new File(base, SIBLING_DIR);
+        Assert.assertTrue(siblingDir.mkdirs());
+
+        FileStore store = createStore(new File(base, STORE_DIR));
+
+        store.save(createSession(store.getManager(), "../" + SIBLING_DIR + "/escaped"));
+
+        Assert.assertFalse(new File(siblingDir, "escaped.session").exists());
     }
 
 
