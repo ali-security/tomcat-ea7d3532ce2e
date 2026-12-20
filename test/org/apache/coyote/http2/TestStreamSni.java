@@ -129,6 +129,56 @@ public class TestStreamSni {
     }
 
 
+    /**
+     * The same bypass, but attempted without an :authority. A request without
+     * an authority is rejected whatever the SNI configuration.
+     */
+    @Test
+    public void testNoAuthorityAndSniIsNotTheDefaultConfigIsRejected() throws Exception {
+        assertRejected(startRequest(createHandler("localhost", true, true)));
+    }
+
+
+    @Test
+    public void testHostHeaderOnlyAndSniIsNotTheDefaultConfigIsRejected() throws Exception {
+        Stream stream = startRequest(createHandler("localhost", true, true));
+        stream.emitHeader("host", "foobar");
+        assertRejected(stream);
+    }
+
+
+    @Test
+    public void testNoAuthorityAndSniUsesTheDefaultConfigIsRejected() throws Exception {
+        // No dedicated configuration for the SNI host name
+        assertRejected(startRequest(createHandler("unknown", true, true)));
+
+        // No SNI
+        assertRejected(startRequest(createHandler(null, true, true)));
+    }
+
+
+    @Test
+    public void testNoAuthorityStrictSniDisabledIsRejected() throws Exception {
+        assertRejected(startRequest(createHandler("localhost", true, false)));
+    }
+
+
+    @Test
+    public void testNoAuthorityNotSslEnabledIsRejected() throws Exception {
+        assertRejected(startRequest(createHandler(null, false, true)));
+    }
+
+
+    private static void assertRejected(Stream stream) {
+        try {
+            stream.receivedEndOfHeaders();
+            Assert.fail("A request without :authority must not be accepted");
+        } catch (ConnectionException expected) {
+            // Expected
+        }
+    }
+
+
     @Test
     public void testAuthorityMatchesSniIsAllowed() throws Exception {
         Stream stream = startRequest(createHandler("localhost", true, true));
