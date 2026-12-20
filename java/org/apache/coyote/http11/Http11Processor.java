@@ -1200,7 +1200,7 @@ public class Http11Processor extends AbstractProcessor {
         // Parse transfer-encoding header
         MessageBytes transferEncodingValueMB = headers.getValue("transfer-encoding");
         if (transferEncodingValueMB != null) {
-            if (!http09) {
+            if (http11) {
                 // Process every transfer-encoding header, not just the first.
                 Enumeration<String> transferEncodingValues = headers.values("transfer-encoding");
                 while (transferEncodingValues.hasMoreElements()) {
@@ -1217,6 +1217,12 @@ public class Http11Processor extends AbstractProcessor {
                     }
                     encodingName = transferEncodingValue.substring(startPos);
                     addInputFilter(inputFilters, encodingName);
+                }
+            } else {
+                response.setStatus(400);
+                setErrorState(ErrorState.CLOSE_CLEAN, null);
+                if (log.isDebugEnabled()) {
+                    log.debug(sm.getString("http11processor.request.transferEncodingWithHttp10"));
                 }
             }
         }
